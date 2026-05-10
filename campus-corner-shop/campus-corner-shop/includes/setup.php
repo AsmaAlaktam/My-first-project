@@ -1,0 +1,61 @@
+<?php
+require_once "db.php";
+
+$conn->query("
+CREATE TABLE IF NOT EXISTS market_members (
+    member_id INT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(80) NOT NULL,
+    email_address VARCHAR(100) NOT NULL UNIQUE,
+    pass_word VARCHAR(255) NOT NULL,
+    joined_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+");
+
+$conn->query("
+CREATE TABLE IF NOT EXISTS shelf_items (
+    item_id INT AUTO_INCREMENT PRIMARY KEY,
+    item_title VARCHAR(100) NOT NULL,
+    item_group VARCHAR(50) NOT NULL,
+    item_price DECIMAL(8,2) NOT NULL,
+    item_photo VARCHAR(150) NOT NULL,
+    item_note TEXT NOT NULL
+)
+");
+
+$conn->query("
+CREATE TABLE IF NOT EXISTS basket_lines (
+    line_id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    item_id INT NOT NULL,
+    amount INT NOT NULL DEFAULT 1,
+    FOREIGN KEY (member_id) REFERENCES market_members(member_id) ON DELETE CASCADE,
+    FOREIGN KEY (item_id) REFERENCES shelf_items(item_id) ON DELETE CASCADE
+)
+");
+
+$conn->query("
+CREATE TABLE IF NOT EXISTS buy_records (
+    record_id INT AUTO_INCREMENT PRIMARY KEY,
+    member_id INT NOT NULL,
+    order_total DECIMAL(8,2) NOT NULL,
+    order_status VARCHAR(40) DEFAULT 'Placed',
+    ordered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (member_id) REFERENCES market_members(member_id) ON DELETE CASCADE
+)
+");
+
+$count = $conn->query("SELECT COUNT(*) AS total FROM shelf_items");
+$row = $count->fetch_assoc();
+
+if ($row['total'] == 0) {
+    $conn->query("
+    INSERT INTO shelf_items 
+    (item_title, item_group, item_price, item_photo, item_note) VALUES
+    ('Class Notebook Pack', 'Study Items', 18.50, 'images/notebook.jpg', 'Simple notebooks for daily lecture notes.'),
+    ('Soft Headphones', 'Electronics', 75.00, 'images/headphones.jpg', 'Basic headphones useful for study videos and music.'),
+    ('Daily Campus Backpack', 'Bags', 95.00, 'images/backpack.jpg', 'Light backpack with enough space for books and laptop.'),
+    ('Coffee Mug', 'Desk Items', 22.00, 'images/mug.jpg', 'A small mug for coffee during study time.'),
+    ('Mini Keyboard', 'Electronics', 65.00, 'images/keyboard.jpg', 'Compact keyboard for desk or laptop use.')
+    ");
+}
+?>
